@@ -1,0 +1,13 @@
+node_modules
+.next
+.pnpm-store
+data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.git
+.env
+.env.local
+.DS_Store
+tsconfig.tsbuildinfo

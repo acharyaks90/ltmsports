@@ -1,0 +1,14 @@
+@import './tailwind.css';
+@import './theme.css';
+
+body {
+	margin: 0;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+	font: inherit;
+}

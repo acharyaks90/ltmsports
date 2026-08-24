@@ -1,0 +1,50 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+  python-agent:
+    build:
+      context: ../python-agent
+      dockerfile: ../Sportsecom/docker/python-agent.Dockerfile
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:latest}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
+      AGENT_ALLOWED_ORIGINS: ${AGENT_ALLOWED_ORIGINS:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      DATABASE_PATH: /app/data/ltm-sports.db
+      # Leave unset to use the local file above (via the web-data volume); set both to
+      # point this container at a remote Turso database instead.
+      TURSO_DATABASE_URL: ${TURSO_DATABASE_URL:-}
+      TURSO_AUTH_TOKEN: ${TURSO_AUTH_TOKEN:-}
+      PYTHON_AGENT_URL: http://python-agent:8000
+      PYTHON_AGENT_API_KEY: ${AGENT_API_KEY:-}
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    volumes:
+      - web-data:/app/data
+    depends_on:
+      - python-agent
+    restart: unless-stopped
+
+volumes:
+  ollama-data:
+  web-data:

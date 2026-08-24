@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.pnpm-store/
+tsconfig.tsbuildinfo
+.env
+.env.local
+.env.*.local
+data/*.db*
+.DS_Store
+*.log
+python-agent/.venv/
+python-agent/.pytest_cache/
