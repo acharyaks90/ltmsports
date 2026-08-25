@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { Barlow_Condensed, Inter, JetBrains_Mono } from "next/font/google";
 
 import { CompareProvider } from "@/lib/store/compare-context";
@@ -27,6 +28,8 @@ export const metadata: Metadata = {
   description: "Sports gear for training, recovery, and the road ahead.",
 };
 
+const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
@@ -38,6 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <ShoppingAssistant />
         </CompareProvider>
       </body>
+      {GA_MEASUREMENT_ID ? <GoogleAnalytics gaId={GA_MEASUREMENT_ID} /> : null}
     </html>
   );
 }
