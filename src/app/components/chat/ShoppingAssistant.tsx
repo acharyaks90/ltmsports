@@ -104,11 +104,32 @@ const welcomeMessage: DisplayMessage = {
   content: "Tell me what you are training for, your budget, and any brand or size preference. I will search the live LTM Sports catalog and recommend what's right for you.",
 };
 
-function ProductResult({ product, close, highlight }: { product: AssistantProduct; close: () => void; highlight?: string }) {
+function ProductResult({
+  product,
+  close,
+  highlight,
+  compareCheckbox,
+}: {
+  product: AssistantProduct;
+  close: () => void;
+  highlight?: string;
+  compareCheckbox?: { checked: boolean; onChange: () => void };
+}) {
   return (
     <article className="relative grid grid-cols-[72px_minmax(0,1fr)] gap-3 rounded-md border border-border bg-background p-2.5">
       {highlight ? (
         <span className="absolute -top-2 left-2 rounded-full bg-primary px-2 py-0.5 font-[var(--font-mono)] text-[9px] font-semibold uppercase text-primary-foreground">{highlight}</span>
+      ) : null}
+      {compareCheckbox ? (
+        <label className="absolute -top-2 right-2 z-10 flex cursor-pointer items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[9px] font-semibold text-muted-foreground shadow-sm">
+          <input
+            type="checkbox"
+            checked={compareCheckbox.checked}
+            onChange={compareCheckbox.onChange}
+            className="h-3 w-3 accent-primary"
+          />
+          Compare
+        </label>
       ) : null}
       <div className="relative h-[72px] overflow-hidden rounded bg-secondary">
         <Image src={product.imageUrl} alt={product.name} fill sizes="72px" className="object-cover" />
@@ -229,6 +250,7 @@ export function ShoppingAssistant() {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [compareState, setCompareState] = useState<Record<string, CompareMode | undefined>>({});
+  const [compareSelection, setCompareSelection] = useState<Record<string, string[]>>({});
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -411,6 +433,21 @@ export function ShoppingAssistant() {
     setCompareState((current) => ({ ...current, [messageId]: current[messageId] === mode ? undefined : mode }));
   };
 
+  // Defaults to "everything selected" until the user unchecks a card, so Compare mode
+  // still works immediately without forcing a checkbox click first.
+  const getCompareSelection = (messageId: string, products: AssistantProduct[]) =>
+    compareSelection[messageId] ?? products.map((product) => product.id);
+
+  const toggleCompareSelection = (messageId: string, productId: string, products: AssistantProduct[]) => {
+    setCompareSelection((current) => {
+      const existing = getCompareSelection(messageId, products);
+      const next = existing.includes(productId)
+        ? existing.filter((id) => id !== productId)
+        : [...existing, productId];
+      return { ...current, [messageId]: next };
+    });
+  };
+
   const applyCatalogFilters = (payload: AssistantResponse) => {
     if (!payload.products.length || !payload.catalogFilters) return;
     const { search, category, brand, minPrice, maxPrice } = payload.catalogFilters;
@@ -551,17 +588,37 @@ export function ShoppingAssistant() {
                     </div>
                   ) : null}
                   {compareState[message.id] === "compare" ? (
-                    <ComparisonTable products={message.products} close={closeChat} />
-                  ) : (
-                    sortForCompareMode(message.products, compareState[message.id]).map((product, index) => (
-                      <ProductResult
-                        key={product.id}
-                        product={product}
+                    getCompareSelection(message.id, message.products).length >= 2 ? (
+                      <ComparisonTable
+                        products={message.products.filter((product) =>
+                          getCompareSelection(message.id, message.products!).includes(product.id),
+                        )}
                         close={closeChat}
-                        highlight={index === 0 ? (compareState[message.id] ? highlightLabelFor(compareState[message.id]) : "Top Pick") : undefined}
                       />
-                    ))
-                  )}
+                    ) : (
+                      <p className="rounded-md border border-border bg-background p-3 text-center text-xs text-muted-foreground">
+                        Check at least 2 products below to compare them.
+                      </p>
+                    )
+                  ) : null}
+                  {compareState[message.id] !== "compare"
+                    ? sortForCompareMode(message.products, compareState[message.id]).map((product, index) => (
+                        <ProductResult
+                          key={product.id}
+                          product={product}
+                          close={closeChat}
+                          highlight={index === 0 ? (compareState[message.id] ? highlightLabelFor(compareState[message.id]) : "Top Pick") : undefined}
+                          compareCheckbox={
+                            message.products!.length > 1
+                              ? {
+                                  checked: getCompareSelection(message.id, message.products!).includes(product.id),
+                                  onChange: () => toggleCompareSelection(message.id, product.id, message.products!),
+                                }
+                              : undefined
+                          }
+                        />
+                      ))
+                    : null}
                 </div>
               ) : null}
               {message.suggestions?.length && message.id === messages.at(-1)?.id ? (
