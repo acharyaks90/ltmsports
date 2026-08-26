@@ -119,8 +119,12 @@ async function searchProducts(input: unknown): Promise<ToolResult> {
   const categories = await getCategories();
   const requestedCategory = values.category?.toLowerCase();
   const query = values.query.toLowerCase();
+  // "running" was previously in footwear's terms, but it describes an activity, not a
+  // product type — it hijacked broader queries like "running gear to complete my kit"
+  // into a footwear-only search even when the customer already has shoes and wants
+  // complementary items. "shoe"/"shoes"/"sneaker" already catch genuine footwear intent.
   const inferredCategory = [
-    { slug: "footwear", terms: ["shoe", "shoes", "sneaker", "running"] },
+    { slug: "footwear", terms: ["shoe", "shoes", "sneaker"] },
     { slug: "yoga", terms: ["yoga", "mat", "block"] },
     { slug: "recovery", terms: ["recovery", "foam roller", "mobility"] },
     { slug: "hydration", terms: ["bottle", "shaker", "hydration"] },
