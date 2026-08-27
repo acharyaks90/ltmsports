@@ -92,6 +92,24 @@ export async function runShoppingAgent(history: ChatMessage[], signal: AbortSign
             if (product) recommended.push({ ...product, reason: rec.why });
             if (recommended.length >= 4) break;
           }
+          // The model occasionally guesses a plausible-looking product_id (e.g. a slug)
+          // instead of the exact id from its own search results, so every recommendation
+          // silently fails to resolve — the customer would see an empty reply with upbeat
+          // text ("here are some great options") and no products. Give it the real ids and
+          // one chance to correct itself, the same way an invalid-schema call already can.
+          if (recommended.length === 0 && parsed.data.recommendations.length > 0) {
+            const validIds = [...products.keys()];
+            messages.push({
+              role: "tool",
+              tool_name: call.function.name,
+              content: JSON.stringify({
+                error: validIds.length
+                  ? `None of those product_id values matched a search result. Call present_products again using only these exact ids: ${validIds.join(", ")}.`
+                  : "None of those product_id values matched a search result, and no products have been found yet. Call search_products first.",
+              }),
+            });
+            continue;
+          }
           return {
             message: parsed.data.message.trim() || "Here is what I found:",
             products: recommended,
