@@ -516,7 +516,7 @@ export function ShoppingAssistant() {
       ? "inset-0 md:inset-6 md:h-auto md:w-auto md:rounded-lg md:border"
       : windowMode === "minimized"
         ? "inset-x-0 bottom-0 h-16 md:inset-auto md:bottom-5 md:right-5 md:h-16 md:w-[410px] md:rounded-lg md:border"
-        : "inset-0 md:inset-auto md:bottom-5 md:right-5 md:h-[min(720px,calc(100vh-40px))] md:w-[410px] md:rounded-lg md:border";
+        : "inset-0 md:inset-auto md:bottom-5 md:right-5 md:h-[min(860px,calc(100vh-40px))] md:w-[410px] md:rounded-lg md:border";
 
   return (
     <>
