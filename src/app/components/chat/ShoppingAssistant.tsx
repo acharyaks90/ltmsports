@@ -565,7 +565,13 @@ export function ShoppingAssistant() {
 
         {windowMode === "minimized" ? null : (
         <>
-        <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4" aria-live="polite">
+        {/* Maximized mode gives the panel the full viewport width, but chat content still
+            reads best in a narrow column — stretching bubbles/input edge-to-edge is what
+            made the desktop maximized view look broken (one giant unreadable line, and a
+            huge dead void either side of it). Centering a max-width column here fixes that
+            while leaving normal/minimized mode (already narrow) untouched. */}
+        <div className={windowMode === "maximized" ? "mx-auto w-full max-w-2xl space-y-4" : "space-y-4"}>
           {messages.map((message) => (
             <div key={message.id} className={message.role === "user" ? "ml-10" : "mr-3"}>
               <div className={`rounded-lg px-3.5 py-3 text-sm leading-relaxed ${message.role === "user" ? "bg-primary text-primary-foreground font-medium" : "border border-border bg-secondary text-foreground"}`}>
@@ -630,8 +636,10 @@ export function ShoppingAssistant() {
           ))}
           {pending ? <div className="mr-12 flex items-center gap-2 rounded-lg border border-border bg-secondary px-3.5 py-3 text-sm text-muted-foreground"><Sparkles size={15} className="animate-pulse text-primary" /> Gear Guide is analyzing catalog facts…</div> : null}
         </div>
+        </div>
 
         <form onSubmit={submit} className="border-t border-border p-3">
+        <div className={windowMode === "maximized" ? "mx-auto w-full max-w-2xl" : ""}>
           <label className="sr-only" htmlFor="shopping-assistant-input">Ask Gear Guide AI</label>
           <div className="flex items-end gap-2 rounded-lg border border-border bg-background p-2 focus-within:border-primary">
             <input ref={inputRef} id="shopping-assistant-input" value={input} onChange={(event) => setInput(event.target.value)} maxLength={2_000} disabled={pending} placeholder={listening ? "Listening…" : "Ask Gear Guide which product is right for you…"} className="min-h-10 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-50" />
@@ -652,6 +660,7 @@ export function ShoppingAssistant() {
             <button type="submit" disabled={pending || !input.trim()} aria-label="Send message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"><Send size={17} /></button>
           </div>
           <p className={`mt-2 text-center text-[10px] ${voiceError ? "text-destructive" : "text-muted-foreground"}`}>{voiceError ?? contextualTooltip}</p>
+        </div>
         </form>
         </>
         )}
