@@ -15,42 +15,69 @@ See [Architecture](docs/ARCHITECTURE.md) for system diagrams, request flows, dat
 
 This local-file SQLite setup is intended for one persistent Node server or container. Do not deploy the database file to an ephemeral serverless filesystem.
 
-## Setup
+## Run both apps locally (Windows PowerShell)
 
-```bash
+The storefront and Python agent are separate apps. Start the Python agent first, then start
+the storefront in a second terminal. These commands assume both folders are siblings under
+the same workspace folder.
+
+### 1. Start the Python agent
+
+In the first terminal, from the workspace folder:
+
+```powershell
+cd .\ltmsportsagent
+if (-not (Test-Path .venv)) { python -m venv .venv }
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e .
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Add your Groq key to `.env` and save it:
+
+```env
+GROQ_API_KEY=your-groq-api-key
+```
+
+Then start the API server in this terminal:
+
+```powershell
+python -m shopnow_agent.server
+```
+
+Keep it running. The API docs are at `http://127.0.0.1:8000/docs`.
+
+### 2. Start the Next.js storefront
+
+Open a second terminal in the workspace folder:
+
+```powershell
+cd .\ltmsports
 pnpm install
-cp .env.example .env.local
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
 ```
 
-Open `http://localhost:3000`. Configure an admin password of at least 12 characters in `.env.local`, then use `http://localhost:3000/admin/login` for catalog administration.
+Open `http://localhost:3000`. The `.env.example` sets `PYTHON_AGENT_URL` to the local agent
+address. Set an admin password of at least 12 characters in `.env.local` before using
+`http://localhost:3000/admin/login`.
+
+The storefront's Gear Guide calls the Python agent's `/v1/agent/chat` endpoint, which uses
+Groq and requires `GROQ_API_KEY` in the agent's `.env`. You do not need to start Ollama for
+this storefront chat flow. The Python agent's separate `/v1/agent/run` endpoint uses Ollama.
 
 ## Local Shopping Assistant
 
-The storefront includes a read-only Gear Guide AI powered by local Ollama. The assistant uses native Ollama tool calls to search the same SQLite catalog as the storefront. Product cards are rendered from authoritative structured data rather than parsed model prose.
+The read-only Gear Guide asks the Python agent for model responses and executes catalog tools
+against the storefront's SQLite database. Product cards come from structured catalog data.
+It can recommend products, but cannot modify the cart or perform checkout.
 
-The AI layer is being split into a standalone orchestrator package so it can later evolve into LangChain/LangGraph-based supervisor, sales, recommendation, and delivery agents without changing the storefront runtime.
-
-Install and start Ollama, then use a model that supports tools:
-
-```bash
-ollama serve
-ollama pull gemma4
-ollama list
-```
-
-Configure the model in `.env.local`:
-
-```env
-OLLAMA_BASE_URL=http://127.0.0.1:11434
-OLLAMA_MODEL=gemma4:latest
-```
-
-Restart `pnpm dev` after changing environment values. The assistant asks clarification questions, searches active in-stock products, respects INR budgets, and links to product pages. It cannot write to the cart or perform checkout; customers select a variant and use the normal product page for those operations.
-
-The API limits conversation size, tool iterations, request duration, and request frequency. Chat history is retained only in browser `sessionStorage` and can be cleared from the panel. If Ollama is unavailable, the chat displays a recoverable local-service error.
+The API limits conversation size, tool iterations, request duration, and request frequency. Chat
+history is retained only in browser `sessionStorage` and can be cleared from the panel. If the
+Python agent or Groq is unavailable, the chat displays a recoverable service error.
 
 ## Commands
 
